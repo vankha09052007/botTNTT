@@ -1,3 +1,4 @@
+import { TaskSnapshot } from "../models/TaskSnapshot.js";
 import { GoogleGenAI } from '@google/genai';
 import { BotConfig } from '../models/BotConfig.js';
 import { safeCompare } from '../middleware/auth.js';
