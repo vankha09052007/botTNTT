@@ -1,4 +1,4 @@
-import { TaskSnapshot } from "../models/TaskSnapshot.js";
+import { TaskSnapshot } from '../models/TaskSnapshot.js';
 import { GoogleGenAI } from '@google/genai';
 import { BotConfig } from '../models/BotConfig.js';
 import { safeCompare } from '../middleware/auth.js';
@@ -52,6 +52,13 @@ export async function handleTaskReminder(req, res) {
     if (warning3d.length) rawSummary += `\n🟡 SẮP TỚI HẠN (CÒN ~3 NGÀY):\n${warning3d.join('\n')}\n`;
     if (newTasks.length) rawSummary += `\n🟢 TASK MỚI GIAO (ASSIGNED):\n${newTasks.join('\n')}\n`;
     if (inProgress.length) rawSummary += `\n⚪ ĐANG PROCESS / FEEDBACK:\n${inProgress.join('\n')}\n`;
+
+    // Lưu bản dữ liệu task mới nhất vào MongoDB để AI đọc khi có người hỏi trực tiếp trong group
+    await TaskSnapshot.findOneAndUpdate(
+      { key: 'latest' },
+      { summaryText: rawSummary, updatedAt: new Date() },
+      { upsert: true, new: true }
+    );
 
     let finalMessage = `📢 [TNTT27] CẬP NHẬT TASK TRACKING\n${rawSummary}`;
 
