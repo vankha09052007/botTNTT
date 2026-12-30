@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { MessageLog } from '../models/MessageLog.js';
+import { TaskSnapshot } from '../models/TaskSnapshot.js';
 import { withRetry } from '../utils/retry.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -107,6 +108,12 @@ export async function generateGeminiReply({ chatId, userText, image, audio, conf
     historyDocs.reverse();
   }
 
+  // Đọc dữ liệu task thật mới nhất từ MongoDB để ghép vào System Instruction
+  const snapshot = await TaskSnapshot.findOne({ key: 'latest' }).lean();
+  const taskContext = snapshot?.summaryText
+    ? `\n\n[DỮ LIỆU TASK MỚI NHẤT TỪ GOOGLE SHEETS]\n${snapshot.summaryText}\n\nQUY TẮC: Chỉ dựa vào dữ liệu trên để trả lời các câu hỏi về task/deadline/tiến độ của các ban. Giữ nguyên chính xác tên ban, tên task và deadline. Nếu không tìm thấy task nào của ban đó trong danh sách trên thì nói rõ là chưa thấy trong bản cập nhật mới nhất, TUYỆT ĐỐI KHÔNG tự bịa ra task.`
+    : `\n\nQUY TẮC: Hiện chưa có dữ liệu task đồng bộ từ Google Sheets. Nếu ai hỏi task cụ thể của ban nào thì báo họ kiểm tra trực tiếp file 1. TASK TRACKING hoặc chờ bản tin sáng, TUYỆT ĐỐI KHÔNG tự bịa ra task.`;
+
   const userParts = [];
   let promptText = userText?.trim() || '';
   if (!promptText && image) {
@@ -147,7 +154,7 @@ export async function generateGeminiReply({ chatId, userText, image, audio, conf
   ];
 
   const genConfig = {
-    systemInstruction: config.systemInstruction,
+    systemInstruction: `${config.systemInstruction || ''}${taskContext}`,
     temperature: config.temperature ?? 0.3
   };
   if (config.enableSearchGrounding !== false) {
