@@ -114,12 +114,12 @@ export async function generateGeminiReply({ chatId, userText, image, audio, conf
     ? `\n\n[DỮ LIỆU TASK MỚI NHẤT TỪ GOOGLE SHEETS]\n${snapshot.summaryText}\n\nQUY TẮC: Chỉ dựa vào dữ liệu trên để trả lời các câu hỏi về task/deadline/tiến độ của các ban. Giữ nguyên chính xác tên ban, tên task và deadline. Nếu không tìm thấy task nào của ban đó trong danh sách trên thì nói rõ là chưa thấy trong bản cập nhật mới nhất, TUYỆT ĐỐI KHÔNG tự bịa ra task.`
     : `\n\nQUY TẮC: Hiện chưa có dữ liệu task đồng bộ từ Google Sheets. Nếu ai hỏi task cụ thể của ban nào thì báo họ kiểm tra trực tiếp file 1. TASK TRACKING hoặc chờ bản tin sáng, TUYỆT ĐỐI KHÔNG tự bịa ra task.`;
 
-  const userParts = [];
+const userParts = [];
   let promptText = userText?.trim() || '';
   if (!promptText && image) {
-    promptText = 'Hãy phân tích hình ảnh này và tư vấn kỹ thuật cho nông dân.';
+    promptText = 'Hãy xem hình ảnh này và hỗ trợ giải đáp hoặc tóm tắt nội dung liên quan đến công việc/sự kiện TNTT27.';
   } else if (!promptText && audio) {
-    promptText = 'Hãy nghe đoạn ghi âm này và trả lời câu hỏi của nông dân một cách rõ ràng, dễ hiểu.';
+    promptText = 'Hãy nghe đoạn ghi âm này và trả lời ngắn gọn, rõ ràng cho thành viên BTC TNTT27.';
   }
 
   if (promptText) {
@@ -169,7 +169,12 @@ export async function generateGeminiReply({ chatId, userText, image, audio, conf
     })
   );
 
-  const text = response.text?.trim() || 'Xin lỗi, tôi chưa thể tạo câu trả lời lúc này.';
+  const rawText = response.text?.trim() || 'Xin lỗi, tôi chưa thể tạo câu trả lời lúc này.';
+const text = rawText
+  .replace(/\*\*(.*?)\*\*/g, '$1') // bỏ **in đậm**
+  .replace(/\*(.*?)\*/g, '$1')     // bỏ *in nghiêng*
+  .replace(/^#+\s*/gm, '')         // bỏ ### tiêu đề
+  .replace(/`([^`]*)`/g, '$1');    // bỏ `code`
   const sources = extractGroundingSources(response);
   return { text, sources };
 }
